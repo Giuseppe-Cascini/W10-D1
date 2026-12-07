@@ -1,5 +1,5 @@
 import { Component } from 'react'
-import { COMMENTS_URL, TOKEN, authHeaders } from '../config'
+import { COMMENTS_URL, TOKEN, authHeaders } from '../../config'
 import CommentList from './CommentList'
 import AddComment from './AddComment'
 import Loading from './Loading'

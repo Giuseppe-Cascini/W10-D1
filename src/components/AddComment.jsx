@@ -1,6 +1,6 @@
 import { Component } from 'react'
 import { Alert, Button, Form } from 'react-bootstrap'
-import { COMMENTS_URL, authHeaders } from '../config'
+import { COMMENTS_URL, authHeaders } from '../../config'
 
 const EMPTY = { comment: '', rate: '1' }
 
