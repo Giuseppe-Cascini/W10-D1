@@ -1,5 +1,5 @@
 import { Component } from 'react'
-import { COMMENTS_URL, TOKEN, authHeaders } from '../../config'
+import { COMMENTS_URL, authHeaders } from '../../config'
 import CommentList from './CommentList'
 import AddComment from './AddComment'
 import Loading from './Loading'
@@ -13,7 +13,15 @@ class CommentArea extends Component {
   }
 
   componentDidMount() {
-    this.fetchComments()
+    // un libro può essere già selezionato al montaggio
+    if (this.props.asin) this.fetchComments()
+  }
+
+  componentDidUpdate(prevProps) {
+    // si ricarica solo se il libro è cambiato: senza la condizione, loop infinito
+    if (prevProps.asin !== this.props.asin && this.props.asin) {
+      this.fetchComments() // annulla anche la richiesta precedente, se ancora in corso
+    }
   }
 
   componentWillUnmount() {
@@ -22,11 +30,6 @@ class CommentArea extends Component {
   }
 
   fetchComments = async () => {
-    // Senza token l'API risponde 401: lo diciamo subito, con un messaggio chiaro
-    if (!TOKEN) {
-      this.setState({ errore: 'manca VITE_API_TOKEN nel file .env (poi riavvia npm run dev)' })
-      return
-    }
     this.controller?.abort()
     const controller = new AbortController()
     this.controller = controller
@@ -56,24 +59,22 @@ class CommentArea extends Component {
         headers: authHeaders(),
       })
       if (!response.ok) throw new Error(`HTTP ${response.status}`)
-      // aggiornamento immediato senza mutare lo stato
-      this.setState((prev) => ({ comments: prev.comments.filter((c) => c._id !== id) }))
+      this.fetchComments()
     } catch (err) {
       this.setState({ errore: `eliminazione non riuscita (${err.message})` })
     }
   }
 
   render() {
+    if (!this.props.asin) {
+      return <p className="text-body-secondary">Seleziona un libro per leggerne le recensioni.</p>
+    }
     return (
-      <div>
-        {this.state.errore && <ErrorAlert message={this.state.errore} />}
-        {/* onCommentAdded / onDelete: funzioni passate come props (le riprendiamo in W10-D1) */}
-        <AddComment asin={this.props.asin} onCommentAdded={this.fetchComments} />
-        <h6 className="mt-3">Recensioni</h6>
+      <div className="mt-2">
         {this.state.isLoading && <Loading />}
-        {!this.state.isLoading && !this.state.errore && this.state.comments.length === 0 && (
-          <p className="text-body-secondary small">Nessuna recensione: scrivi la prima!</p>
-        )}
+        {this.state.errore && <ErrorAlert message={this.state.errore} />}
+        {/* key: cambiando libro React ricrea AddComment, quindi il form riparte vuoto */}
+        <AddComment key={this.props.asin} asin={this.props.asin} onCommentAdded={this.fetchComments} />
         <CommentList comments={this.state.comments} onDelete={this.deleteComment} />
       </div>
     )
